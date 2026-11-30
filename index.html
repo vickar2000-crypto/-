@@ -120,16 +120,16 @@ function randMaze(){
  const distance=new Map([[start.join(','),0]]),queue=[start];for(let qi=0;qi<queue.length;qi++){const [x,y]=queue[qi],d0=distance.get(x+','+y);for(const [dx,dy,di] of dirs){const nx=x+dx,ny=y+dy;if(grid[ny]?.[nx]?.valid&&grid[y][x].w[di]===0&&!distance.has(nx+','+ny)){distance.set(nx+','+ny,d0+1);queue.push([nx,ny])}}}
  let end=start;for(const p of queue)if(distance.get(p.join(','))>distance.get(end.join(',')))end=p;
  walls=[];
- for(let y=0;y<mazeRows;y++)for(let x=0;x<mazeCols;x++){const c=grid[y][x];if(!c.valid)continue;const px=ox+x*cell,py=oy+y*cell;for(let d=0;d<4;d++){const [dx,dy]=dirs[d],nx=x+dx,ny=y+dy;if(!grid[ny]?.[nx]?.valid||c.w[d]){if(d===0)walls.push({x:px,y:py,w:2,h:cell});if(d===1)walls.push({x:px+cell-2,y:py,w:2,h:cell});if(d===2)walls.push({x:px,y:py+cell-2,w:cell,h:2});if(d===3)walls.push({x:px,y:py,w:cell,h:2})}}}
+ for(let y=0;y<mazeRows;y++)for(let x=0;x<mazeCols;x++){const c=grid[y][x];if(!c.valid)continue;const px=ox+x*cell,py=oy+y*cell;for(let d=0;d<4;d++){const [dx,dy]=dirs[d],nx=x+dx,ny=y+dy;if(!grid[ny]?.[nx]?.valid||c.w[d]){if(d===0)walls.push({x:px,y:py,w:2,h:cell});if(d===1)walls.push({x:px,y:py+cell-2,w:cell,h:2});if(d===2)walls.push({x:px+cell-2,y:py,w:2,h:cell});if(d===3)walls.push({x:px,y:py,w:cell,h:2})}}}
  return {grid,ox,oy,start,end};
 }
 let maze=null;
 function cellCenter(x,y){return {x:maze.ox+(x+.5)*cell,y:maze.oy+(y+.5)*cell}}
-function openCells(){const out=[];if(!maze)return out;for(let y=0;y<mazeRows;y++)for(let x=0;x<mazeCols;x++)out.push(cellCenter(x,y));return out}
+function openCells(){const out=[];if(!maze)return out;for(let y=0;y<mazeRows;y++)for(let x=0;x<mazeCols;x++)if(maze.grid[y][x].valid)out.push(cellCenter(x,y));return out}
 function makeLevel(){
  shots=[];particles=[];enemies=[];pickups=[];boss=null;hazards=[];
  if(level<=3){
- maze=randMaze();const cells=openCells(),start=cellCenter(maze.start[0],maze.start[1]);player={x:start.x,y:start.y,r:cell*.25,dx:0,dy:1,hp:100,face:{x:1,y:0}};
+ maze=randMaze();const cells=openCells(),start=cellCenter(maze.start[0],maze.start[1]);player={x:start.x,y:start.y,r:cell*.34,dx:0,dy:1,hp:100,face:{x:1,y:0}};
  exit={...cellCenter(maze.end[0],maze.end[1]),r:cell*.35};
  const safe=p=>Math.hypot(p.x-start.x,p.y-start.y)>cell*3&&Math.hypot(p.x-exit.x,p.y-exit.y)>cell*2;
  const available=cells.filter(safe);
@@ -153,7 +153,7 @@ function stepPlayer(dir){
  if(!running||paused||!player||level>3||!maze)return;
  // Check the maze edge itself, not only the destination point:
  // otherwise the player can jump across a wall between cell centers.
- const dirs={w:{dx:0,dy:-1,wall:0},d:{dx:1,dy:0,wall:1},s:{dx:0,dy:1,wall:2},a:{dx:-1,dy:0,wall:3}};
+ const dirs={w:{dx:0,dy:-1,wall:3},d:{dx:1,dy:0,wall:2},s:{dx:0,dy:1,wall:1},a:{dx:-1,dy:0,wall:0}};
  const v=dirs[dir];if(!v)return;
  player.face={x:v.dx,y:v.dy};
  const x=Math.round((player.x-maze.ox)/cell-.5);
@@ -228,9 +228,9 @@ function draw(){
  for(const s of shots){ctx.save();ctx.shadowBlur=12;ctx.shadowColor=s.from==='boss'?'#ff3b72':'#55f7ff';ctx.fillStyle=s.from==='boss'?'#ff3b72':'#b8ffff';ctx.beginPath();ctx.arc(s.x,s.y,s.r,0,Math.PI*2);ctx.fill();ctx.restore()}
  for(const p of particles){ctx.globalAlpha=clamp(p.life*2,0,1);ctx.fillStyle=p.color;ctx.fillRect(p.x,p.y,3,3);ctx.globalAlpha=1}
  // Эритроциты — двояковогнутые диски с более светлым ободком и центральным углублением.
- if(level===1){for(let i=0;i<13;i++){const x=(i*173+elapsed*13)%(W+60)-30,y=(i*97+Math.sin(elapsed*.45+i)*24)%(H+40)-20,r=cell*.31;ctx.save();ctx.translate(x,y);ctx.rotate(Math.sin(i*2)*.22);ctx.shadowBlur=9;ctx.shadowColor='#e45b6b';const g=ctx.createRadialGradient(-r*.25,-r*.2,r*.08,0,0,r);g.addColorStop(0,'#6d1d32');g.addColorStop(.42,'#bd4354');g.addColorStop(.78,'#ef8790');g.addColorStop(1,'#7c263d');ctx.fillStyle=g;ctx.beginPath();ctx.ellipse(0,0,r*1.25,r*.78,0,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#ffb0ad';ctx.lineWidth=1.2;ctx.stroke();ctx.fillStyle='#521b31';ctx.globalAlpha=.62;ctx.beginPath();ctx.ellipse(0,0,r*.48,r*.27,0,0,Math.PI*2);ctx.fill();ctx.restore()}}
+ if(level===1){for(let i=0;i<13;i++){const x=(i*173+elapsed*13)%(W+60)-30,y=(i*97+Math.sin(elapsed*.45+i)*24)%(H+40)-20,r=cell*.34;ctx.save();ctx.translate(x,y);ctx.rotate(Math.sin(i*2)*.22);ctx.shadowBlur=9;ctx.shadowColor='#e45b6b';const g=ctx.createRadialGradient(-r*.25,-r*.2,r*.08,0,0,r);g.addColorStop(0,'#6d1d32');g.addColorStop(.42,'#bd4354');g.addColorStop(.78,'#ef8790');g.addColorStop(1,'#7c263d');ctx.fillStyle=g;ctx.beginPath();ctx.ellipse(0,0,r*1.25,r*.78,0,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#ffb0ad';ctx.lineWidth=1.2;ctx.stroke();ctx.fillStyle='#521b31';ctx.globalAlpha=.62;ctx.beginPath();ctx.ellipse(0,0,r*.48,r*.27,0,0,Math.PI*2);ctx.fill();ctx.restore()}}
  // Редкие лейкоциты в ткани: зернистая цитоплазма и сегментированное ядро.
- if(level===1||level===2||level===4){for(let i=0;i<3;i++){const x=W*(.18+i*.31)+Math.sin(elapsed*.25+i)*7,y=H*(.18+(i%2)*.62)+Math.cos(elapsed*.3+i)*6,r=cell*.27;ctx.save();ctx.translate(x,y);ctx.shadowBlur=10;ctx.shadowColor='#b8e9df';const g=ctx.createRadialGradient(-r*.25,-r*.3,1,0,0,r);g.addColorStop(0,'#f2fff0');g.addColorStop(.65,'#b7d8ca');g.addColorStop(1,'#668f91');ctx.fillStyle=g;ctx.beginPath();ctx.arc(0,0,r,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#e5fff4';ctx.stroke();for(let k=0;k<14;k++){const a=k*2.4,rr=r*(.55+(k%3)*.09);ctx.fillStyle='#719b9b';ctx.beginPath();ctx.arc(Math.cos(a)*rr,Math.sin(a)*rr,1.1,0,Math.PI*2);ctx.fill()}ctx.fillStyle='#554c83';ctx.beginPath();ctx.ellipse(-r*.16,0,r*.25,r*.38,-.4,0,Math.PI*2);ctx.ellipse(r*.2,-r*.08,r*.23,r*.32,.5,0,Math.PI*2);ctx.fill();ctx.restore()}}
+ if(level===1||level===2||level===4){for(let i=0;i<3;i++){const x=W*(.18+i*.31)+Math.sin(elapsed*.25+i)*7,y=H*(.18+(i%2)*.62)+Math.cos(elapsed*.3+i)*6,r=cell*.40;ctx.save();ctx.translate(x,y);ctx.shadowBlur=10;ctx.shadowColor='#b8e9df';const g=ctx.createRadialGradient(-r*.25,-r*.3,1,0,0,r);g.addColorStop(0,'#f2fff0');g.addColorStop(.65,'#b7d8ca');g.addColorStop(1,'#668f91');ctx.fillStyle=g;ctx.beginPath();ctx.arc(0,0,r,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#e5fff4';ctx.stroke();for(let k=0;k<14;k++){const a=k*2.4,rr=r*(.55+(k%3)*.09);ctx.fillStyle='#719b9b';ctx.beginPath();ctx.arc(Math.cos(a)*rr,Math.sin(a)*rr,1.1,0,Math.PI*2);ctx.fill()}ctx.fillStyle='#554c83';ctx.beginPath();ctx.ellipse(-r*.16,0,r*.25,r*.38,-.4,0,Math.PI*2);ctx.ellipse(r*.2,-r*.08,r*.23,r*.32,.5,0,Math.PI*2);ctx.fill();ctx.restore()}}
  if(player){ctx.save();ctx.translate(player.x,player.y);const pg=ctx.createRadialGradient(-player.r*.3,-player.r*.35,1,0,0,player.r*1.25);pg.addColorStop(0,invuln>0?'#ffffff':'#e7fff8');pg.addColorStop(.48,invuln>0?'#c9ffff':'#8fd5d0');pg.addColorStop(1,'#397e91');ctx.shadowBlur=invuln>0?18:12;ctx.shadowColor='#69d9ff';ctx.fillStyle=pg;ctx.beginPath();ctx.ellipse(0,0,player.r*1.02,player.r*.9,.12,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#d9fff6';ctx.lineWidth=1.8;ctx.stroke();const ng=ctx.createRadialGradient(-player.r*.2,-player.r*.2,1,0,0,player.r*.55);ng.addColorStop(0,'#a9a0d8');ng.addColorStop(1,'#45436f');ctx.fillStyle=ng;ctx.beginPath();ctx.ellipse(-player.r*.08,player.r*.06,player.r*.48,player.r*.53,-.35,0,Math.PI*2);ctx.fill();ctx.fillStyle='#dfffff';ctx.beginPath();ctx.arc(player.face.x*player.r*.73,player.face.y*player.r*.73,player.r*.14,0,Math.PI*2);ctx.fill();for(let a=0;a<16;a++){const t=a*Math.PI/8;ctx.strokeStyle='#c8fff3';ctx.lineWidth=1.2;ctx.beginPath();ctx.moveTo(Math.cos(t)*player.r*.88,Math.sin(t)*player.r*.8);ctx.lineTo(Math.cos(t)*player.r*1.08,Math.sin(t)*player.r*.98);ctx.stroke()}ctx.restore()}
  if(bannerTime>0&&banner){ctx.save();ctx.font='bold 15px system-ui';ctx.textAlign='center';ctx.shadowBlur=12;ctx.shadowColor='#55f7ff';ctx.fillStyle='#dfffff';ctx.fillText(banner,W/2,H*.12);ctx.restore()}
 }
