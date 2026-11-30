@@ -240,7 +240,9 @@ function draw(){
  ctx.save();ctx.globalAlpha=.18;
  /* В оформлении оставлены только залитые стены лабиринта. */
  ctx.restore();
- if(level<=3&&maze){for(const w of walls){ctx.save();ctx.shadowBlur=8;ctx.shadowColor=level===1?'#e66d91':level===2?'#80d9ee':level===3?'#dca66c':'#a994df';ctx.fillStyle=level===1?'#873b58':level===2?'#477f94':level===3?'#8b6246':'#65548f';ctx.fillRect(w.x,w.y,w.w,w.h);ctx.fillStyle='#ffffff22';ctx.fillRect(w.x,w.y,w.w,Math.max(1,w.h*.18));ctx.restore()}
+ if(level<=3&&maze){
+ if(exit){const ex=Math.floor((exit.x-maze.ox)/cell),ey=Math.floor((exit.y-maze.oy)/cell);const pulse=.12+.10*(.5+.5*Math.sin(elapsed*4));ctx.save();ctx.globalAlpha=pulse;ctx.fillStyle='#b8ff5c';ctx.shadowBlur=22;ctx.shadowColor='#b8ff5c';ctx.fillRect(maze.ox+ex*cell+2,maze.oy+ey*cell+2,cell-4,cell-4);ctx.restore()}
+ for(const w of walls){ctx.save();ctx.shadowBlur=8;ctx.shadowColor=level===1?'#e66d91':level===2?'#80d9ee':level===3?'#dca66c':'#a994df';ctx.fillStyle=level===1?'#873b58':level===2?'#477f94':level===3?'#8b6246':'#65548f';ctx.fillRect(w.x,w.y,w.w,w.h);ctx.fillStyle='#ffffff22';ctx.fillRect(w.x,w.y,w.w,Math.max(1,w.h*.18));ctx.restore()}
  if(exit){ctx.save();ctx.shadowBlur=18;ctx.shadowColor='#b8ff5c';ctx.beginPath();ctx.arc(exit.x,exit.y,exit.r+Math.sin(elapsed*5)*3,0,Math.PI*2);;ctx.fillStyle='#b8ff5c';ctx.font='10px system-ui';ctx.textAlign='center';ctx.fillText('ВЫХОД',exit.x,exit.y-exit.r-7);ctx.restore()}
  
  for(const h of hazards){ctx.save();ctx.shadowBlur=12;ctx.shadowColor='#ff9b3b';ctx.fillStyle=Math.sin(h.phase)>0.92?'#ff3b6b':'#a45b4a';ctx.beginPath();ctx.arc(h.x,h.y,h.r,0,Math.PI*2);ctx.fill();ctx.restore()}
