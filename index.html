@@ -131,12 +131,20 @@ function randMaze(){
  while(stack.length){const [x,y]=stack[stack.length-1];const opts=dirs.filter(([dx,dy])=>grid[y+dy]?.[x+dx]?.valid&&!grid[y+dy][x+dx].v);if(!opts.length){stack.pop();continue}const [dx,dy,di,opp]=pick(opts);grid[y][x].w[di]=0;grid[y+dy][x+dx].w[opp]=0;grid[y+dy][x+dx].v=1;stack.push([x+dx,y+dy])}
  for(let i=0;i<Math.floor(candidates.length*.075);i++){const [x,y]=pick(candidates),d=pick(dirs);if(grid[y+d[1]]?.[x+d[0]]?.valid){grid[y][x].w[d[2]]=0;grid[y+d[1]][x+d[0]].w[d[3]]=0}}
  const distance=new Map([[start.join(','),0]]),queue=[start];for(let qi=0;qi<queue.length;qi++){const [x,y]=queue[qi],d0=distance.get(x+','+y);for(const [dx,dy,di] of dirs){const nx=x+dx,ny=y+dy;if(grid[ny]?.[nx]?.valid&&grid[y][x].w[di]===0&&!distance.has(nx+','+ny)){distance.set(nx+','+ny,d0+1);queue.push([nx,ny])}}}
- let end=start;for(const p of queue)if(distance.get(p.join(','))>distance.get(end.join(',')))end=p;
+ // Выход выбирается случайно среди достаточно удалённых и достижимых клеток.
+ const maxDistance=Math.max(...queue.map(p=>distance.get(p.join(','))));
+ let exitCandidates=queue.filter(p=>distance.get(p.join(','))>=Math.max(6,maxDistance*.72)&&!(p[0]===start[0]&&p[1]===start[1]));
+ // Не повторяем координаты выхода предыдущего запуска на этом уровне, если есть альтернатива.
+ const previous=lastExitByLevel[level];
+ const fresh=exitCandidates.filter(p=>!previous||p[0]!==previous[0]||p[1]!==previous[1]);
+ if(fresh.length)exitCandidates=fresh;
+ const end=pick(exitCandidates.length?exitCandidates:queue.filter(p=>p[0]!==start[0]||p[1]!==start[1]));
+ lastExitByLevel[level]=end.slice();
  walls=[];
  for(let y=0;y<mazeRows;y++)for(let x=0;x<mazeCols;x++){const c=grid[y][x];if(!c.valid)continue;const px=ox+x*cell,py=oy+y*cell;for(let d=0;d<4;d++){const [dx,dy]=dirs[d],nx=x+dx,ny=y+dy;if(!grid[ny]?.[nx]?.valid||c.w[d]){if(d===0)walls.push({x:px,y:py,w:2,h:cell});if(d===1)walls.push({x:px,y:py+cell-2,w:cell,h:2});if(d===2)walls.push({x:px+cell-2,y:py,w:2,h:cell});if(d===3)walls.push({x:px,y:py,w:cell,h:2})}}}
  return {grid,ox,oy,start,end};
 }
-let maze=null;
+let maze=null;\nconst lastExitByLevel={};
 function cellCenter(x,y){return {x:maze.ox+(x+.5)*cell,y:maze.oy+(y+.5)*cell}}
 function openCells(){const out=[];if(!maze)return out;for(let y=0;y<mazeRows;y++)for(let x=0;x<mazeCols;x++)if(maze.grid[y][x].valid)out.push(cellCenter(x,y));return out}
 function makeLevel(){
