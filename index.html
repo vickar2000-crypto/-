@@ -62,7 +62,7 @@ button.danger{border-color:var(--pink);color:#ffb8f1}
       <button class="fire" data-key="q">Q<br>ОГОНЬ</button>
     </div>
   </div>
-  <div id="bottom"><span>Неоновая лаборатория организма</span><span class="help">WASD — движение · Q — стрелять · P / Esc — пауза</span><span>Без сохранения данных</span></div>
+  <div id="bottom"><span>Микромир организма · анатомические лабиринты</span><span class="help">WASD — движение · Q — стрелять · P / Esc — пауза</span><span>Без сохранения данных</span></div>
 </div>
 <script>
 (() => {
@@ -99,19 +99,29 @@ function showLevelIntro(){const d=levelInfo[level-1];paused=true;show('УРОВ�
 function askQuiz(){if(quizOpen||!running)return;quizOpen=true;paused=true;const q=pick(quizBank);show('ВОПРОС ИММУННОГО ДОЗОРА',q.q,`<div class="actions">${q.a.map((a,i)=>`<button data-answer="${i}">${a}</button>`).join('')}</div>`);overlay.querySelectorAll('[data-answer]').forEach(b=>b.onclick=()=>{const ok=Number(b.dataset.answer)===q.ok;if(ok){lives++;ui();tone(880,.2,'sine',.06)}show(ok?'ВЕРНО! +1 ЖИЗНЬ':'ПОПРОБУЙ ЗАПОМНИТЬ',q.why,`<button class="primary" id="quizContinue">ПРОДОЛЖИТЬ</button>`);document.getElementById('quizContinue').onclick=()=>{quizOpen=false;overlay.style.display='none';paused=false;pauseBtn.textContent='Ⅱ ПАУЗА';last=performance.now()}})}
 function start(){audioInit();level=1;lives=3;boosts=0;damage=1;elapsed=0;quizCount=0;running=true;paused=true;pauseBtn.textContent='▶ ПРОДОЛЖИТЬ';makeLevel();last=performance.now();clearTimeout(musicTimer);showLevelIntro();music();requestAnimationFrame(loop)}
 function randMaze(){
- mazeCols=level===1?17:level===2?21:25; mazeRows=level===1?11:level===2?13:15;
- cell=Math.min((W-22)/mazeCols,(H-22)/mazeRows,36);cell=Math.max(15,cell);worldW=mazeCols*cell;worldH=mazeRows*cell;
- // Randomized DFS perfect maze, then add a few level-scaled loops.
- const grid=Array.from({length:mazeRows},()=>Array.from({length:mazeCols},()=>({v:0,w:[1,1,1,1]})));
+ mazeCols=level===1?25:level===2?25:level===3?27:25;mazeRows=level===1?13:level===2?17:level===3?15:17;
+ cell=Math.min((W-28)/mazeCols,(H-28)/mazeRows,34);cell=Math.max(13,cell);worldW=mazeCols*cell;worldH=mazeRows*cell;
+ const ox=(W-worldW)/2,oy=(H-worldH)/2,cx=(mazeCols-1)/2,cy=(mazeRows-1)/2;
+ const inside=(x,y)=>{
+  const nx=(x-cx)/(mazeCols*.5),ny=(y-cy)/(mazeRows*.5);
+  if(level===1){const vessel=Math.pow(nx/1.02,4)+Math.pow(ny/.68,4)<1;return vessel}
+  if(level===2){const left=((nx+.43)/.53)**2+(ny/.79)**2<1;const right=((nx-.43)/.53)**2+(ny/.79)**2<1;const airway=Math.abs(nx)<.19&&ny>-.9&&ny<.86;return left||right||airway}
+  if(level===3){const center=.27*Math.sin(nx*3.1*Math.PI);const dist=Math.abs(ny-center);return Math.abs(nx)<.96&&dist<.34}
+  return (nx*nx/.91)+(ny*ny/.72)<1 && !(nx<-.72&&Math.abs(ny)<.12);
+ };
+ const grid=Array.from({length:mazeRows},(_,y)=>Array.from({length:mazeCols},(_,x)=>({v:0,valid:inside(x,y),w:[1,1,1,1]})));
+ const candidates=[];for(let y=0;y<mazeRows;y++)for(let x=0;x<mazeCols;x++)if(grid[y][x].valid)candidates.push([x,y]);
+ const desired=level===1?[1,Math.floor(cy)]:level===2?[Math.floor(cx),mazeRows-2]:level===3?[1,Math.floor(cy)]:[Math.floor(cx),1];
+ let start=candidates.reduce((best,p)=>Math.hypot(p[0]-desired[0],p[1]-desired[1])<Math.hypot(best[0]-desired[0],best[1]-desired[1])?p:best,candidates[0]);
  const dirs=[[-1,0,0,2],[0,1,1,3],[1,0,2,0],[0,-1,3,1]];
- const stack=[[0,0]];grid[0][0].v=1;
- while(stack.length){const [y,x]=stack[stack.length-1];const opts=dirs.filter(([dy,dx])=>grid[y+dy]?.[x+dx]&&!grid[y+dy][x+dx].v);if(!opts.length){stack.pop();continue}const [dy,dx,di,opp]=pick(opts);grid[y][x].w[di]=0;grid[y+dy][x+dx].w[opp]=0;grid[y+dy][x+dx].v=1;stack.push([y+dy,x+dx])}
- for(let i=0;i<Math.floor(mazeCols*mazeRows*(.035+level*.008));i++){const y=Math.floor(rand(1,mazeRows-1)),x=Math.floor(rand(1,mazeCols-1));const d=pick(dirs);if(grid[y+d[0]]?.[x+d[1]]){grid[y][x].w[d[2]]=0;grid[y+d[0]][x+d[1]].w[d[3]]=0}}
- walls=[];hazards=[];
- // cell wall segments with one shared edge drawn once
- for(let y=0;y<mazeRows;y++)for(let x=0;x<mazeCols;x++){const c=grid[y][x],px=(W-worldW)/2+x*cell,py=(H-worldH)/2+y*cell;if(c.w[0])walls.push({x:px,y:py,w:cell,h:2});if(c.w[3])walls.push({x:px,y:py,w:2,h:cell});if(x===mazeCols-1&&c.w[1])walls.push({x:px+cell-2,y:py,w:2,h:cell});if(y===mazeRows-1&&c.w[2])walls.push({x:px,y:py+cell-2,w:cell,h:2})}
- // map center positions and carve spawn / exit region
- return {grid,ox:(W-worldW)/2,oy:(H-worldH)/2};
+ const stack=[start];grid[start[1]][start[0]].v=1;
+ while(stack.length){const [x,y]=stack[stack.length-1];const opts=dirs.filter(([dx,dy])=>grid[y+dy]?.[x+dx]?.valid&&!grid[y+dy][x+dx].v);if(!opts.length){stack.pop();continue}const [dx,dy,di,opp]=pick(opts);grid[y][x].w[di]=0;grid[y+dy][x+dx].w[opp]=0;grid[y+dy][x+dx].v=1;stack.push([x+dx,y+dy])}
+ for(let i=0;i<Math.floor(candidates.length*.075);i++){const [x,y]=pick(candidates),d=pick(dirs);if(grid[y+d[1]]?.[x+d[0]]?.valid){grid[y][x].w[d[2]]=0;grid[y+d[1]][x+d[0]].w[d[3]]=0}}
+ const distance=new Map([[start.join(','),0]]),queue=[start];for(let qi=0;qi<queue.length;qi++){const [x,y]=queue[qi],d0=distance.get(x+','+y);for(const [dx,dy,di] of dirs){const nx=x+dx,ny=y+dy;if(grid[ny]?.[nx]?.valid&&grid[y][x].w[di]===0&&!distance.has(nx+','+ny)){distance.set(nx+','+ny,d0+1);queue.push([nx,ny])}}}
+ let end=start;for(const p of queue)if(distance.get(p.join(','))>distance.get(end.join(',')))end=p;
+ walls=[];
+ for(let y=0;y<mazeRows;y++)for(let x=0;x<mazeCols;x++){const c=grid[y][x];if(!c.valid)continue;const px=ox+x*cell,py=oy+y*cell;for(let d=0;d<4;d++){const [dx,dy]=dirs[d],nx=x+dx,ny=y+dy;if(!grid[ny]?.[nx]?.valid||c.w[d]){if(d===0)walls.push({x:px,y:py,w:2,h:cell});if(d===1)walls.push({x:px+cell-2,y:py,w:2,h:cell});if(d===2)walls.push({x:px,y:py+cell-2,w:cell,h:2});if(d===3)walls.push({x:px,y:py,w:cell,h:2})}}}
+ return {grid,ox,oy,start,end};
 }
 let maze=null;
 function cellCenter(x,y){return {x:maze.ox+(x+.5)*cell,y:maze.oy+(y+.5)*cell}}
@@ -119,8 +129,8 @@ function openCells(){const out=[];if(!maze)return out;for(let y=0;y<mazeRows;y++
 function makeLevel(){
  shots=[];particles=[];enemies=[];pickups=[];boss=null;hazards=[];
  if(level<=3){
- maze=randMaze();const cells=openCells(),start=cellCenter(0,0);player={x:start.x,y:start.y,r:cell*.25,dx:0,dy:1,hp:100,face:{x:1,y:0}};
- exit={...cellCenter(mazeCols-1,mazeRows-1),r:cell*.35};
+ maze=randMaze();const cells=openCells(),start=cellCenter(maze.start[0],maze.start[1]);player={x:start.x,y:start.y,r:cell*.25,dx:0,dy:1,hp:100,face:{x:1,y:0}};
+ exit={...cellCenter(maze.end[0],maze.end[1]),r:cell*.35};
  const safe=p=>Math.hypot(p.x-start.x,p.y-start.y)>cell*3&&Math.hypot(p.x-exit.x,p.y-exit.y)>cell*2;
  const available=cells.filter(safe);
  const enemyKinds=level===1?['bacteria','virus']:level===2?['virus','bacteria']:level===3?['parasite','bacteria']:['virus','infected'];
@@ -186,28 +196,42 @@ function update(dt){
 }
 function draw(){
  if(!ctx||!W||!H)return;ctx.clearRect(0,0,W,H);
- const tissueColors=[['#6b203d','#170d25'],['#173d58','#081323'],['#65452e','#1c1720'],['#35265e','#100e27']][Math.min(level-1,3)];const grad=ctx.createRadialGradient(W*.5,H*.5,5,W*.5,H*.5,Math.max(W,H)*.7);grad.addColorStop(0,tissueColors[0]);grad.addColorStop(1,tissueColors[1]);ctx.fillStyle=grad;ctx.fillRect(0,0,W,H);
- ctx.save();ctx.globalAlpha=.12;ctx.strokeStyle=level===1?'#ff9bb5':level===2?'#8edcff':level===3?'#e9b77d':'#bca8ff';ctx.lineWidth=2;for(let i=0;i<18;i++){const x=(i*83+elapsed*4)%(W+80)-40,y=(i*47)%(H+20);ctx.beginPath();ctx.ellipse(x,y,18+(i%4)*5,7+(i%3)*3,Math.sin(i)*.6,0,Math.PI*2);ctx.stroke()}ctx.restore();
+ const tissueColors=[['#4b2035','#100e1a'],['#183b4b','#081522'],['#563b2b','#1b1319'],['#30264b','#100d20']][Math.min(level-1,3)];const grad=ctx.createRadialGradient(W*.5,H*.5,5,W*.5,H*.5,Math.max(W,H)*.7);grad.addColorStop(0,tissueColors[0]);grad.addColorStop(1,tissueColors[1]);ctx.fillStyle=grad;ctx.fillRect(0,0,W,H);
+ // Полупрозрачная анатомическая подложка под лабиринтом.
+ ctx.save();ctx.globalAlpha=.2;ctx.strokeStyle=level===1?'#ffb1c7':level===2?'#a6eaff':level===3?'#f4c18c':'#d0baff';ctx.fillStyle=ctx.strokeStyle;ctx.lineWidth=3;
+ if(level===1){ctx.beginPath();ctx.moveTo(W*.05,H*.5);ctx.bezierCurveTo(W*.2,H*.12,W*.8,H*.12,W*.95,H*.5);ctx.bezierCurveTo(W*.8,H*.88,W*.2,H*.88,W*.05,H*.5);ctx.stroke()}
+ if(level===2){for(const x of [W*.36,W*.64]){ctx.beginPath();ctx.ellipse(x,H*.48,W*.23,H*.39,x<W*.5?-.18:.18,0,Math.PI*2);ctx.stroke();for(let j=0;j<5;j++){ctx.beginPath();ctx.moveTo(W*.5,H*.24+j*H*.09);ctx.quadraticCurveTo(x,H*.28+j*H*.09,x+(x<W*.5?-1:1)*W*.12,H*.22+j*H*.11);ctx.stroke()}}}
+ if(level===3){for(let j=0;j<8;j++){const x=W*.16+j*W*.095;ctx.beginPath();ctx.moveTo(x,H*.22);ctx.quadraticCurveTo(x+Math.sin(j)*18,H*.5,x,H*.78);ctx.stroke()}}
+ if(level===4){ctx.beginPath();ctx.ellipse(W*.5,H*.5,W*.36,H*.3,-.25,0,Math.PI*2);ctx.stroke();for(let j=0;j<9;j++){const a=j*Math.PI*2/9;ctx.beginPath();ctx.arc(W*.5+Math.cos(a)*W*.19,H*.5+Math.sin(a)*H*.14,8,0,Math.PI*2);ctx.stroke()}}
+ ctx.restore();
+ // Плазма: мягкие светящиеся белково-жидкостные частицы.
+ for(let i=0;i<34;i++){const x=(i*137+elapsed*9)%(W+20)-10,y=(i*71+Math.sin(elapsed*.6+i)*13)%(H+10)-5;ctx.save();ctx.globalAlpha=.12+(i%4)*.025;ctx.fillStyle=i%3===0?'#d8f6ff':'#ffdfc8';ctx.shadowBlur=8;ctx.shadowColor=ctx.fillStyle;ctx.beginPath();ctx.arc(x,y,1.3+(i%3)*.6,0,Math.PI*2);ctx.fill();ctx.restore()}
  ctx.save();ctx.globalAlpha=.18;ctx.strokeStyle='#4bf5ff';ctx.lineWidth=.5;
- if(level<=3&&maze){
-  for(let gx=0;gx<=mazeCols;gx++){const px=maze.ox+gx*cell;ctx.beginPath();ctx.moveTo(px,maze.oy);ctx.lineTo(px,maze.oy+worldH);ctx.stroke()}
-  for(let gy=0;gy<=mazeRows;gy++){const py=maze.oy+gy*cell;ctx.beginPath();ctx.moveTo(maze.ox,py);ctx.lineTo(maze.ox+worldW,py);ctx.stroke()}
- }else{
+ if(level<=3&&maze){ctx.save();ctx.globalAlpha=.16;ctx.strokeStyle='#d9f7ff';ctx.lineWidth=1;for(let y=0;y<mazeRows;y++)for(let x=0;x<mazeCols;x++)if(maze.grid[y][x].valid){const px=maze.ox+x*cell,py=maze.oy+y*cell;ctx.strokeRect(px+2,py+2,cell-4,cell-4)}ctx.restore()}else{
   for(let gx=0;gx<W;gx+=24){ctx.beginPath();ctx.moveTo(gx,0);ctx.lineTo(gx,H);ctx.stroke()}
   for(let gy=0;gy<H;gy+=24){ctx.beginPath();ctx.moveTo(0,gy);ctx.lineTo(W,gy);ctx.stroke()}
  }
  ctx.restore();
- if(level<=3&&maze){for(const w of walls){ctx.save();ctx.shadowBlur=7;ctx.shadowColor='#34dfff';ctx.fillStyle=level===1?'#b84f72':level===2?'#b4d8ed':level===3?'#d18b58':'#8c78c8';ctx.fillRect(w.x,w.y,w.w,w.h);ctx.restore()}
+ if(level<=3&&maze){for(const w of walls){ctx.save();ctx.shadowBlur=8;ctx.shadowColor=level===1?'#e66d91':level===2?'#80d9ee':level===3?'#dca66c':'#a994df';ctx.fillStyle=level===1?'#873b58':level===2?'#477f94':level===3?'#8b6246':'#65548f';ctx.fillRect(w.x,w.y,w.w,w.h);ctx.fillStyle='#ffffff22';ctx.fillRect(w.x,w.y,w.w,Math.max(1,w.h*.18));ctx.restore()}
  if(exit){ctx.save();ctx.shadowBlur=18;ctx.shadowColor='#b8ff5c';ctx.strokeStyle='#b8ff5c';ctx.lineWidth=2;ctx.beginPath();ctx.arc(exit.x,exit.y,exit.r+Math.sin(elapsed*5)*3,0,Math.PI*2);ctx.stroke();ctx.fillStyle='#b8ff5c';ctx.font='10px system-ui';ctx.textAlign='center';ctx.fillText('ВЫХОД',exit.x,exit.y-exit.r-7);ctx.restore()}
  for(const p of pickups)if(!p.got){ctx.save();ctx.translate(p.x,p.y);ctx.rotate(-.25);ctx.shadowBlur=15;ctx.shadowColor=p.kind==='antibodies'?'#75d9ff':p.kind==='ally'?'#8cffb0':p.kind==='atp'?'#ffd36b':'#b8ff5c';ctx.fillStyle=p.kind==='antibodies'?'#d9f6ff':p.kind==='ally'?'#8cffb0':p.kind==='atp'?'#ffd36b':'#b8ff5c';ctx.strokeStyle='#ffffff';ctx.lineWidth=1.5;ctx.beginPath();ctx.roundRect(-p.r*.85,-p.r*.42,p.r*1.7,p.r*.84,p.r*.4);ctx.fill();ctx.stroke();ctx.restore()}
  for(const h of hazards){ctx.save();ctx.shadowBlur=12;ctx.shadowColor='#ff9b3b';ctx.fillStyle=Math.sin(h.phase)>0.92?'#ff3b6b':'#a45b4a';ctx.beginPath();ctx.arc(h.x,h.y,h.r,0,Math.PI*2);ctx.fill();ctx.restore()}
- for(const e of enemies){ctx.save();const col=e.kind==='virus'?'#e95d8f':e.kind==='parasite'?'#b58bdf':e.kind==='infected'?'#ff8b45':'#e0a34d';ctx.shadowBlur=14;ctx.shadowColor=col;ctx.fillStyle=col;ctx.beginPath();if(e.kind==='virus'){ctx.arc(e.x,e.y,e.r*.72,0,Math.PI*2);for(let a=0;a<8;a++){const t=a*Math.PI/4;ctx.moveTo(e.x+Math.cos(t)*e.r*.72,e.y+Math.sin(t)*e.r*.72);ctx.lineTo(e.x+Math.cos(t)*e.r*1.18,e.y+Math.sin(t)*e.r*1.18)}}else if(e.kind==='parasite'){ctx.ellipse(e.x,e.y,e.r*1.2,e.r*.62,Math.sin(elapsed+e.x)*.35,0,Math.PI*2)}else{ctx.arc(e.x,e.y,e.r,0,Math.PI*2)}ctx.fill();ctx.fillStyle='#291421';ctx.beginPath();ctx.arc(e.x-e.r*.25,e.y-e.r*.12,2,0,Math.PI*2);ctx.arc(e.x+e.r*.25,e.y-e.r*.12,2,0,Math.PI*2);ctx.fill();ctx.restore()}
+ for(const e of enemies){ctx.save();const col=e.kind==='virus'?'#d85d88':e.kind==='parasite'?'#a88acb':e.kind==='infected'?'#d47a55':'#c99a58';ctx.shadowBlur=12;ctx.shadowColor=col;
+ if(e.kind==='bacteria'){const g=ctx.createRadialGradient(e.x-e.r*.25,e.y-e.r*.3,1,e.x,e.y,e.r*1.1);g.addColorStop(0,'#ffe4a0');g.addColorStop(1,'#98622f');ctx.fillStyle=g;ctx.beginPath();ctx.ellipse(e.x,e.y,e.r*1.18,e.r*.72,Math.sin(elapsed+e.x)*.18,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#e7c27c';ctx.lineWidth=1.5;for(let k=0;k<5;k++){const a=k*1.25+elapsed*.5;ctx.beginPath();ctx.moveTo(e.x+Math.cos(a)*e.r,e.y+Math.sin(a)*e.r*.6);ctx.quadraticCurveTo(e.x+Math.cos(a)*e.r*1.4,e.y+Math.sin(a)*e.r,e.x+Math.cos(a)*e.r*1.7,e.y+Math.sin(a)*e.r);ctx.stroke()}}
+ else if(e.kind==='virus'){const g=ctx.createRadialGradient(e.x-e.r*.25,e.y-e.r*.3,1,e.x,e.y,e.r);g.addColorStop(0,'#ffc1d6');g.addColorStop(1,'#8e3158');ctx.fillStyle=g;ctx.beginPath();ctx.arc(e.x,e.y,e.r*.72,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#f6a0bd';ctx.lineWidth=2;for(let k=0;k<12;k++){const a=k*Math.PI/6+elapsed*.08;ctx.beginPath();ctx.moveTo(e.x+Math.cos(a)*e.r*.7,e.y+Math.sin(a)*e.r*.7);ctx.lineTo(e.x+Math.cos(a)*e.r*1.12,e.y+Math.sin(a)*e.r*1.12);ctx.stroke();ctx.beginPath();ctx.arc(e.x+Math.cos(a)*e.r*1.14,e.y+Math.sin(a)*e.r*1.14,1.8,0,Math.PI*2);ctx.fillStyle='#ffd2df';ctx.fill()}}
+ else if(e.kind==='parasite'){const g=ctx.createLinearGradient(e.x-e.r,e.y,e.x+e.r,e.y);g.addColorStop(0,'#674c91');g.addColorStop(.5,'#d7b4ef');g.addColorStop(1,'#72518f');ctx.fillStyle=g;ctx.beginPath();ctx.ellipse(e.x,e.y,e.r*1.45,e.r*.48,Math.sin(elapsed+e.x)*.2,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#e0c3f4';ctx.stroke()}
+ else {const g=ctx.createRadialGradient(e.x-e.r*.3,e.y-e.r*.3,1,e.x,e.y,e.r);g.addColorStop(0,'#ffc28b');g.addColorStop(1,'#8b4439');ctx.fillStyle=g;ctx.beginPath();ctx.arc(e.x,e.y,e.r,0,Math.PI*2);ctx.fill();ctx.fillStyle='#5e3147';ctx.beginPath();ctx.ellipse(e.x,e.y,e.r*.42,e.r*.56,.4,0,Math.PI*2);ctx.fill()}
+ ctx.restore()}
  }else if(level===4){ctx.save();ctx.globalAlpha=.18;ctx.fillStyle='#a8ffba';ctx.fillRect(0,0,W,H);ctx.restore();for(const h of hazards){ctx.fillStyle='#ff9c3b';ctx.shadowBlur=12;ctx.shadowColor='#ff9c3b';ctx.beginPath();ctx.arc(h.x,h.y,h.r,0,Math.PI*2);ctx.fill();ctx.shadowBlur=0}
  if(boss){ctx.save();ctx.shadowBlur=24;ctx.shadowColor='#ff3b72';ctx.fillStyle='#b51e54';ctx.beginPath();ctx.arc(boss.x,boss.y,boss.r,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#ff9ebc';ctx.lineWidth=3;ctx.stroke();ctx.fillStyle='#ffedfa';for(let i=0;i<8;i++){const a=i*Math.PI/4+elapsed*.5;ctx.beginPath();ctx.arc(boss.x+Math.cos(a)*boss.r*.65,boss.y+Math.sin(a)*boss.r*.65,4,0,Math.PI*2);ctx.fill()}ctx.restore();ctx.fillStyle='#381021';ctx.fillRect(W*.3,18,W*.4,10);ctx.fillStyle='#ff3b72';ctx.fillRect(W*.3,18,W*.4*clamp(boss.hp/boss.maxHp,0,1),10);ctx.strokeStyle='#ff8eae';ctx.strokeRect(W*.3,18,W*.4,10);ctx.fillStyle='#ffd6e3';ctx.font='11px system-ui';ctx.textAlign='center';ctx.fillText('ВИРУС',W*.5,14)}
  }
  for(const s of shots){ctx.save();ctx.shadowBlur=12;ctx.shadowColor=s.from==='boss'?'#ff3b72':'#55f7ff';ctx.fillStyle=s.from==='boss'?'#ff3b72':'#b8ffff';ctx.beginPath();ctx.arc(s.x,s.y,s.r,0,Math.PI*2);ctx.fill();ctx.restore()}
  for(const p of particles){ctx.globalAlpha=clamp(p.life*2,0,1);ctx.fillStyle=p.color;ctx.fillRect(p.x,p.y,3,3);ctx.globalAlpha=1}
- if(player){ctx.save();ctx.translate(player.x,player.y);ctx.shadowBlur=invuln>0?4+Math.random()*20:18;ctx.shadowColor='#69d9ff';ctx.fillStyle=invuln>0?'#ffffff':'#8bdcf2';ctx.beginPath();ctx.arc(0,0,player.r,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#e6faff';ctx.lineWidth=2;ctx.stroke();ctx.fillStyle='#245c83';ctx.beginPath();ctx.ellipse(-player.r*.12,player.r*.08,player.r*.48,player.r*.32,-.4,0,Math.PI*2);ctx.fill();ctx.fillStyle='#eaffff';ctx.beginPath();ctx.arc(player.face.x*player.r*.72,player.face.y*player.r*.72,player.r*.18,0,Math.PI*2);ctx.fill();for(let a=0;a<10;a++){const t=a*Math.PI/5;ctx.strokeStyle='#b8efff';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(Math.cos(t)*player.r*.82,Math.sin(t)*player.r*.82);ctx.lineTo(Math.cos(t)*player.r*1.12,Math.sin(t)*player.r*1.12);ctx.stroke()}ctx.restore()}
+ // Эритроциты — двояковогнутые диски с более светлым ободком и центральным углублением.
+ if(level===1){for(let i=0;i<13;i++){const x=(i*173+elapsed*13)%(W+60)-30,y=(i*97+Math.sin(elapsed*.45+i)*24)%(H+40)-20,r=cell*.31;ctx.save();ctx.translate(x,y);ctx.rotate(Math.sin(i*2)*.22);ctx.shadowBlur=9;ctx.shadowColor='#e45b6b';const g=ctx.createRadialGradient(-r*.25,-r*.2,r*.08,0,0,r);g.addColorStop(0,'#6d1d32');g.addColorStop(.42,'#bd4354');g.addColorStop(.78,'#ef8790');g.addColorStop(1,'#7c263d');ctx.fillStyle=g;ctx.beginPath();ctx.ellipse(0,0,r*1.25,r*.78,0,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#ffb0ad';ctx.lineWidth=1.2;ctx.stroke();ctx.fillStyle='#521b31';ctx.globalAlpha=.62;ctx.beginPath();ctx.ellipse(0,0,r*.48,r*.27,0,0,Math.PI*2);ctx.fill();ctx.restore()}}
+ // Редкие лейкоциты в ткани: зернистая цитоплазма и сегментированное ядро.
+ if(level===1||level===2||level===4){for(let i=0;i<3;i++){const x=W*(.18+i*.31)+Math.sin(elapsed*.25+i)*7,y=H*(.18+(i%2)*.62)+Math.cos(elapsed*.3+i)*6,r=cell*.27;ctx.save();ctx.translate(x,y);ctx.shadowBlur=10;ctx.shadowColor='#b8e9df';const g=ctx.createRadialGradient(-r*.25,-r*.3,1,0,0,r);g.addColorStop(0,'#f2fff0');g.addColorStop(.65,'#b7d8ca');g.addColorStop(1,'#668f91');ctx.fillStyle=g;ctx.beginPath();ctx.arc(0,0,r,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#e5fff4';ctx.stroke();for(let k=0;k<14;k++){const a=k*2.4,rr=r*(.55+(k%3)*.09);ctx.fillStyle='#719b9b';ctx.beginPath();ctx.arc(Math.cos(a)*rr,Math.sin(a)*rr,1.1,0,Math.PI*2);ctx.fill()}ctx.fillStyle='#554c83';ctx.beginPath();ctx.ellipse(-r*.16,0,r*.25,r*.38,-.4,0,Math.PI*2);ctx.ellipse(r*.2,-r*.08,r*.23,r*.32,.5,0,Math.PI*2);ctx.fill();ctx.restore()}}
+ if(player){ctx.save();ctx.translate(player.x,player.y);const pg=ctx.createRadialGradient(-player.r*.3,-player.r*.35,1,0,0,player.r*1.25);pg.addColorStop(0,invuln>0?'#ffffff':'#e7fff8');pg.addColorStop(.48,invuln>0?'#c9ffff':'#8fd5d0');pg.addColorStop(1,'#397e91');ctx.shadowBlur=invuln>0?18:12;ctx.shadowColor='#69d9ff';ctx.fillStyle=pg;ctx.beginPath();ctx.ellipse(0,0,player.r*1.02,player.r*.9,.12,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#d9fff6';ctx.lineWidth=1.8;ctx.stroke();const ng=ctx.createRadialGradient(-player.r*.2,-player.r*.2,1,0,0,player.r*.55);ng.addColorStop(0,'#a9a0d8');ng.addColorStop(1,'#45436f');ctx.fillStyle=ng;ctx.beginPath();ctx.ellipse(-player.r*.08,player.r*.06,player.r*.48,player.r*.53,-.35,0,Math.PI*2);ctx.fill();ctx.fillStyle='#dfffff';ctx.beginPath();ctx.arc(player.face.x*player.r*.73,player.face.y*player.r*.73,player.r*.14,0,Math.PI*2);ctx.fill();for(let a=0;a<16;a++){const t=a*Math.PI/8;ctx.strokeStyle='#c8fff3';ctx.lineWidth=1.2;ctx.beginPath();ctx.moveTo(Math.cos(t)*player.r*.88,Math.sin(t)*player.r*.8);ctx.lineTo(Math.cos(t)*player.r*1.08,Math.sin(t)*player.r*.98);ctx.stroke()}ctx.restore()}
  if(bannerTime>0&&banner){ctx.save();ctx.font='bold 15px system-ui';ctx.textAlign='center';ctx.shadowBlur=12;ctx.shadowColor='#55f7ff';ctx.fillStyle='#dfffff';ctx.fillText(banner,W/2,H*.12);ctx.restore()}
 }
 function loop(t){if(!running)return;const dt=Math.min((t-last)/1000,.04);last=t;if(!paused){update(dt);draw()}requestAnimationFrame(loop)}
