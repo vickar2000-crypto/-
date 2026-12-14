@@ -29,7 +29,7 @@ button{cursor:pointer;color:#efffff;background:#08172c;border:0;border-radius:9p
 button:hover,button:focus{background:#12304a;box-shadow:none;outline:none}
 button.primary{color:#041016;background:var(--cyan);border:0}
 button.danger{border:0;color:#ffb8f1}
-.small{font-size:12px;color:#8faac8}
+.small{font-size:12px;color:#8faac8}.author-link{display:inline-block;color:#55f7ff;text-decoration:none;font-weight:700;cursor:pointer}.author-link:hover,.author-link:focus{color:#b8ff5c;text-decoration:underline}
 #bottom{display:flex;justify-content:space-between;align-items:center;gap:8px;color:#8faac8;font-size:11px}
 #touch{display:none;position:absolute;bottom:12px;left:12px;right:12px;justify-content:space-between;pointer-events:none}
 .pad{display:grid;grid-template-columns:repeat(3,42px);grid-template-rows:repeat(2,38px);gap:4px;pointer-events:auto}
@@ -58,7 +58,7 @@ button.danger{border:0;color:#ffb8f1}
         <h1>ОДОЛЕЙ<br>ВИРУС</h1>
         <p>Ты — Т-лимфоцит, клетка иммунной системы. Исследуй ткани организма, отвечай на вопросы о биологии и помогай защищать тело от инфекции.</p>
         <div class="actions"><label>Сложность <select id="difficultySelect"><option value="easy">Лёгкая</option><option value="normal" selected>Обычная</option><option value="hard">Сложная</option></select></label><button class="primary" id="startBtn">НОВАЯ ИГРА</button><button id="continueBtn" style="display:none">ПРОДОЛЖИТЬ</button><button id="recordsBtn">РЕКОРДЫ</button><button id="howBtn">КАК ИГРАТЬ</button></div>
-        <p class="small">Автор игры: <strong>Vickar</strong></p>
+        <p class="small"><a class="author-link" href="https://t.me/ITTO_my" target="_blank" rel="noopener noreferrer">Автор игры: Vickar ↗</a></p>
         <p class="small">WASD / ЦФЫВ — движение · Q / Й — выстрел · усиления подбираются касанием</p>
       </div>
     </div>
@@ -70,7 +70,7 @@ button.danger{border:0;color:#ffb8f1}
       <button class="fire" data-key="q">Q<br>ОГОНЬ</button>
     </div>
   </div>
-  <div id="bottom"><span>Микромир организма · анатомические лабиринты</span><span class="help">WASD — движение · Q — стрелять · P / Esc — пауза</span><span id="saveStatus">Автосохранение включено</span><span>Автор: <strong>Vickar</strong></span></div>
+  <div id="bottom"><span>Микромир организма · анатомические лабиринты</span><span class="help">WASD — движение · Q — стрелять · P / Esc — пауза</span><span id="saveStatus">Автосохранение включено</span><a class="author-link" href="https://t.me/ITTO_my" target="_blank" rel="noopener noreferrer">Автор: Vickar ↗</a></div>
 </div>
 <script>
 (() => {
